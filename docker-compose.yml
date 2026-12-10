@@ -82,6 +82,12 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin123}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   nginx:
     build:
@@ -92,7 +98,7 @@ services:
       webui:
         condition: service_healthy
       pgadmin:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "${HTTP_PORT:-8080}:80"
 
