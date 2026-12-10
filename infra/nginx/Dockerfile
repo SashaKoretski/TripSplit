@@ -10,5 +10,8 @@ pathlib.Path('index.html').write_text(page, encoding='utf-8')"
 
 FROM nginx:1.27-alpine
 COPY --from=docs /docs/index.html /usr/share/nginx/html/documentation/index.html
+# README.md ссылается на картинки относительным путем "docs/..." - раскладка
+# внутри /documentation должна совпадать, иначе <img> в README не грузится.
+COPY docs/ /usr/share/nginx/html/documentation/docs/
 COPY infra/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY infra/nginx/.htpasswd /etc/nginx/.htpasswd
