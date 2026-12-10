@@ -101,14 +101,21 @@ check_no_redirect_loop "/api/v1/docs/"  "/api/v1/docs/"
 check_no_redirect_loop "/admin/ (с auth)" "/admin/" -u admin:admin123
 
 # --- Сквозной сценарий API через прокси: регистрация -> токен -> авторизованный запрос ---
-EMAIL="smoke-$(date +%s)@example.com"
+# Только curl + встроенные возможности bash (без date/sed/grep) - на некоторых
+# машинах прямой вызов git-bash.exe без "-l" не подхватывает PATH к Git\usr\bin,
+# и внешние coreutils-утилиты оказываются недоступны, хотя curl есть в самой Windows.
+EMAIL="smoke-${RANDOM}${RANDOM}@example.com"
 register_code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${BASE_URL}/api/v1/users" \
     -H "Content-Type: application/json" -d "{\"name\":\"Smoke Test\",\"email\":\"${EMAIL}\"}")
 if [[ "$register_code" == "201" ]]; then
     echo "OK   [201] сквозной сценарий - регистрация"
     PASSED=$((PASSED + 1))
-    token=$(curl -s -X POST "${BASE_URL}/api/v1/auth/token" -H "Content-Type: application/json" \
-        -d "{\"email\":\"${EMAIL}\"}" | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+    token_resp=$(curl -s -X POST "${BASE_URL}/api/v1/auth/token" -H "Content-Type: application/json" \
+        -d "{\"email\":\"${EMAIL}\"}")
+    token=""
+    if [[ "$token_resp" =~ \"accessToken\":\"([^\"]+)\" ]]; then
+        token="${BASH_REMATCH[1]}"
+    fi
     trips_code=$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/api/v1/trips" \
         -H "Authorization: Bearer ${token}")
     if [[ "$trips_code" == "200" ]]; then
