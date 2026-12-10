@@ -13,7 +13,10 @@
 </head>
 <body>
     <header class="app-header">
-        <a class="brand" asp-controller="Home" asp-action="Index">TripSplit</a>
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <img src="~/img/logo_ts.png" alt="" class="brand-logo" />
+            TripSplit
+        </a>
         <nav>
             @if (user is not null)
             {

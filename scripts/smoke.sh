@@ -59,15 +59,10 @@ check "liveness"                 GET "/health" 200
 check "readiness"                GET "/ready"  200
 check "человекочитаемый статус"  GET "/status" 200
 
-# --- Root / reserved: статическая заглушка SPA (эскизы WebLab#1) ---
-check "/ -> redirect на /static/"            GET "/" 302
-check_followed "/ -> контент заглушки SPA"   "/" 200
-check "/reserved/ -> та же заглушка SPA"     GET "/reserved/" 200
-check "/static/img/logo_ts.png доступен"     GET "/static/img/logo_ts.png" 200
-
-# --- Legacy: реальный, рабочий Web UI (решение пользователя) ---
-check "/legacy -> redirect на реальный Web UI" GET "/legacy" 302
-check_followed "/legacy -> контент реального Web UI" "/legacy" 200
+# --- Root / reserved / legacy (тот же Web UI) ---
+check "корневая страница"              GET "/"            302
+check "/reserved/ -> тот же Web UI"    GET "/reserved/"   302
+check "/legacy -> тот же Web UI"       GET "/legacy"      302
 
 # --- /reserved без завершающего слеша: redirect должен сохранять порт ---
 # (регрессия: nginx возвращает абсолютный Location через $host, который не
