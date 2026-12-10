@@ -118,6 +118,16 @@ if [[ "$register_code" == "201" ]]; then
         echo "FAIL [$trips_code, ожидался 200] сквозной сценарий - авторизованный запрос"
         FAILED=$((FAILED + 1))
     fi
+
+    # Сохранение query-строки через префикс /api/v1 - nginx не должен ее терять/менять.
+    trips_paged=$(curl -s "${BASE_URL}/api/v1/trips?page=2&pageSize=5" -H "Authorization: Bearer ${token}")
+    if [[ "$trips_paged" == *'"page":2'* && "$trips_paged" == *'"pageSize":5'* ]]; then
+        echo "OK   [page=2&pageSize=5 сохранены] сохранение query-строки через /api/v1"
+        PASSED=$((PASSED + 1))
+    else
+        echo "FAIL [$trips_paged] query-строка не дошла до backend без изменений"
+        FAILED=$((FAILED + 1))
+    fi
 else
     echo "FAIL [$register_code, ожидался 201] сквозной сценарий - регистрация"
     FAILED=$((FAILED + 1))
