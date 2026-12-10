@@ -43,8 +43,13 @@ a:hover { text-decoration: underline; }
     border-bottom: 1px solid var(--c-border);
 }
 .brand {
+    display: flex; align-items: center; gap: 8px;
     font-weight: 700; font-size: var(--fs-heading);
     color: var(--c-fg);
+}
+.brand-logo {
+    height: 20px; width: 20px;
+    object-fit: contain;
 }
 .app-header nav { display: flex; gap: var(--gap); flex: 1; }
 .user-bar { display: flex; align-items: center; gap: var(--gap); }

@@ -1,5 +1,120 @@
 # AI_REVIEW
 
+## WebLab#4 - web-server, маршрутизация и воспроизводимый стенд (2026-12-10)
+
+**Задача**: поставить внешний web-server/reverse proxy перед существующим
+приложением по `ai/tasks_web/LAB04.md` - единый внешний вход
+(`/api/v1`, `/api/v1/docs`, `/legacy`, `/documentation`, `/`, `/reserved/`,
+`/admin`, `/status`, `/health`, `/ready`, `/management`) и воспроизводимый
+запуск через Docker Compose. Приложение не заменялось, только обернуто.
+
+**Агент/модель**: Claude (Sonnet 5), Claude Code CLI.
+
+**Исходный блокер**: ветка `lab3_web` (реализация REST API, WebLab#3) не была
+слита в `main` на момент начала лабы. Пользователь выбрал: актуализировать
+`main` и создать `lab4_web` от него. По факту `lab3_web` уже был слит в
+`origin/main` через PR #14 параллельно - `git pull --ff-only` подтянул его,
+отдельный merge не потребовался.
+
+**Ключевые созданные/измененные артефакты**:
+
+- `docker-compose.yml` - добавлены `postgres` (не была контейнеризована,
+  целевое состояние ADR-003 из WebLab#1), `webui` (новый `Dockerfile`),
+  `pgadmin`, `nginx` (новый сервис, единственный с host-портом). `minio`/
+  `minio-init` не изменены по сути, креды вынесены в env.
+- `src/TripSplit.WebUI/Dockerfile` - multi-stage build (sdk -> aspnet),
+  сохраняет относительный путь к `src/openapi/openapi.yaml`, который код уже
+  использовал для Swagger UI (WebLab#3).
+- `src/TripSplit.WebUI/Infrastructure/Ops/OpsEndpoints.cs` - `/health` (liveness),
+  `/ready` (Postgres + MinIO `HeadBucket`), `/status`, `/management` -
+  аддитивно, не часть контракта `/api/v1`.
+- `infra/nginx/nginx.conf`, `infra/nginx/Dockerfile`, `infra/nginx/.htpasswd` -
+  маршрутизация и рендер `README.md` в HTML для `/documentation` (Python +
+  `markdown==3.7`, multi-stage).
+- `.env.example`, `.dockerignore` (root и `src/`), `scripts/smoke.sh`,
+  `docs/deploy/README.md`, `docs/deploy/routes.md`.
+
+**Выполненные проверки**:
+
+- `dotnet build TripSplit.sln` - 0 ошибок, 0 предупреждений (и после слияния
+  `lab3_web` в `main`, и после добавления `OpsEndpoints`).
+- `docker compose config` - валиден.
+- Реальный чистый запуск: `docker compose down` -> `docker compose up -d`
+  без ручных правок - все 5 сервисов healthy.
+- `scripts/smoke.sh` - 25/25 OK, включая сквозной сценарий через прокси
+  (регистрация -> JWT -> авторизованный `GET /api/v1/trips` с пагинацией).
+- Просмотр логов всех 5 сервисов - без скрытых ошибок.
+- Этап 6 (управляемость): внутренний порт `webui` изменен `8080 -> 9090` в
+  трех местах, внешний контракт не изменился, `scripts/smoke.sh` повторно
+  25/25.
+
+**Ключевые решения, принятые пользователем**:
+
+1. Актуализировать `main` (слить `lab3_web`), затем `lab4_web` от него.
+2. Web-server - NGINX (не Caddy/Traefik).
+3. DB admin UI - pgAdmin (не Adminer).
+4. `/legacy` - ведет на тот же backend, что `/` (пользователь: пока нет
+   нового фронта, текущая версия страницы и есть "legacy").
+5. `/documentation` - рендер `README.md` в HTML, не raw-текст и не ссылка.
+6. Защита `/admin`/`/management` - Basic auth в nginx.
+
+**Отклоненные альтернативы**:
+
+- Caddy/Traefik вместо NGINX - не выбраны пользователем.
+- Adminer вместо pgAdmin - не выбран пользователем.
+- `wget` для healthcheck `webui` - недоступен в `aspnet:8.0`, заменен на
+  `curl` (`apt-get install`).
+- Автоматический (относительный) redirect nginx для `/documentation` -
+  отклонен после того, как реальный запуск показал известную особенность
+  nginx: `return 301 <path>;` всегда абсолютный через `$host` (без порта);
+  заменен на явный `$scheme://$http_host/...`.
+
+**Зафиксированные, но не устраненные ограничения**:
+
+- DataProtection-ключи `webui` не persisted (volume не добавлен) - сессии Web
+  UI инвалидируются при пересборке образа. Для учебного стенда не критично.
+- Basic auth и dev-креды в `.env.example`/`.htpasswd` - только для локального
+  стенда, явно не для продакшена.
+
+**Дополнение (2026-12-10, по запросу пользователя) - логотип, затем откат**:
+исходная задача была прочитана как "перевести `/` на статическую заглушку
+SPA с эскизами из WebLab#1 и логотипом" - реализовано (новый `/static/`,
+`/` и `/reserved/` переключены со backend на статику, `/legacy` остался
+рабочим Web UI). Пользователь уточнил, что это было избыточно - нужно было
+только добавить картинку на существующий сайт, не меняя поведение `/`.
+**Откат выполнен**: `/` и `/reserved/` возвращены к проксированию на `webui`
+(как было до этого дополнения, идентично `/legacy`), `infra/nginx/static/`
+удален, `location /static/` убрана из `nginx.conf`. Логотип (`logo_ts.png`,
+добавлен пользователем в корень репозитория) встроен непосредственно в
+существующий Web UI - `src/TripSplit.WebUI/Views/Shared/_Layout.cshtml`
+(слева от надписи "TripSplit" в заголовке), файл - в
+`src/TripSplit.WebUI/wwwroot/img/logo_ts.png`, раздается уже существующим
+`app.UseStaticFiles()`, инфраструктура nginx не менялась для этой задачи.
+
+Попутно, во время работы со статической заглушкой (до отката), был найден и
+задокументирован реальный баг nginx 1.27 - `location = /uri { alias/root
+...; }` в сочетании с соседним `location /` отдает `404` вместо файла -
+воспроизведено эмпирически, оставлено в памяти проекта на будущее (не нужно
+было после отката, но полезное наблюдение).
+
+Проверено: `scripts/smoke.sh` возвращен к исходным ожиданиям для `/`/`/reserved/`
+(`302` на backend, как `/legacy`), 28/28 OK. `/admin` с Basic auth, который на
+короткое время отдавал `502` (транзиентно, во время пересоздания `pgadmin` по
+`depends_on` при пересоздании `postgres` - известное ограничение, см. ниже),
+снова `302`.
+
+**Дополнение (2026-12-10, по запросу пользователя)**: `pgadmin` переведен с
+готового образа `dpage/pgadmin4:8` на собственный `infra/pgadmin/Dockerfile`,
+преднастраивающий подключение к `postgres` (`infra/pgadmin/servers.json` +
+`infra/pgadmin/pgpass`, права `600`, владелец uid 5050) - на защите не нужно
+вручную вводить host/port/пароль Postgres, только логин pgAdmin. Проверено:
+запись сервера реально появляется в `pgadmin4.db` (`sqlite3` внутри
+контейнера), права и владелец `pgpass` соответствуют требованиям libpq.
+Проверка через полноценный браузерный логин pgAdmin (CSRF + сессия) не
+проводилась - современный UI pgAdmin не поддается простому curl-скрипту,
+это осталось непроверенным автоматически, нужно подтвердить визуально в
+браузере.
+
 ## WebLab#3 - реализация REST API по контракту (2026-10-18)
 
 **Задача**: подключить `src/openapi/openapi.yaml` (WebLab#2) к существующей

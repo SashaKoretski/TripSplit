@@ -1,0 +1,14 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "TripSplit (docker)",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "tripsplit_db",
+            "Username": "postgres",
+            "SSLMode": "prefer",
+            "PassFile": "/pgadmin4/pgpass"
+        }
+    }
+}

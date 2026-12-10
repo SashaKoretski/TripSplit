@@ -39,3 +39,6 @@ ai/tasks_web/
 ai/tasks_test/
 artifacts/
 src/openapi/node_modules/
+
+# Локальный .env (копия .env.example с реальными значениями стенда)
+.env
