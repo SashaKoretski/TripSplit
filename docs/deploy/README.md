@@ -68,6 +68,16 @@ Dev-креды Basic auth (`admin` / `admin123`) зафиксированы в
 в проекте тривиальными dev-кредами (`postgres/12345`, `minioadmin/minioadmin`).
 **Не для продакшена.**
 
+Логин самого pgAdmin (email/пароль, отдельно от Basic auth) - из
+`PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` (`.env.example`:
+`admin@example.com` / `admin123`). Подключение к `postgres` (host, port,
+database, username) преднастроено через `infra/pgadmin/servers.json` +
+`infra/pgadmin/pgpass` (встроены в образ `infra/pgadmin/Dockerfile`, права
+`600`, владелец - рантайм-пользователь `pgadmin`, uid 5050) - после логина
+в дереве серверов сразу видна `TripSplit (docker)`, пароль Postgres вводить
+вручную не нужно. Если `POSTGRES_PASSWORD` переопределен в реальном `.env`,
+нужно обновить `infra/pgadmin/pgpass` и пересобрать образ `pgadmin`.
+
 ## `/legacy`, `/`, `/reserved/`
 
 Старого web UI/SPA в истории проекта не было. **Решение пользователя**:
