@@ -1,0 +1,8 @@
+.git/
+.vs/
+src/**/bin/
+src/**/obj/
+src/**/logs/
+src/publish/
+logs/
+artifacts/

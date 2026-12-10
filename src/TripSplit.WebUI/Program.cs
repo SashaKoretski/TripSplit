@@ -12,6 +12,7 @@ using TripSplit.Logger;
 using TripSplit.WebUI.Configuration;
 using TripSplit.WebUI.Infrastructure;
 using TripSplit.WebUI.Infrastructure.Api;
+using TripSplit.WebUI.Infrastructure.Ops;
 using TripSplit.WebUI.Session;
 
 // Composition Root
@@ -133,6 +134,8 @@ app.UseSwaggerUI(c =>
     c.SwaggerEndpoint("/api-docs/openapi.yaml", "TripSplit API v1");
     c.RoutePrefix = "swagger";
 });
+
+app.MapOpsEndpoints();
 
 app.MapControllerRoute(
     name: "default",
