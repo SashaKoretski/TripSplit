@@ -64,6 +64,12 @@ check "корневая страница"              GET "/"            302
 check "/reserved/ -> тот же Web UI"    GET "/reserved/"   302
 check "/legacy -> тот же Web UI"       GET "/legacy"      302
 
+# --- /reserved без завершающего слеша: redirect должен сохранять порт ---
+# (регрессия: nginx возвращает абсолютный Location через $host, который не
+# включает порт - без явного $http_host редирект уводил на localhost без :8080).
+check "/reserved без / - redirect"  GET "/reserved" 301
+check_followed "/reserved без / - контент" "/reserved" 200
+
 # --- Documentation (301 на /documentation/, затем статика) ---
 check "документация - redirect"         GET "/documentation" 301
 check_followed "документация - контент" "/documentation" 200
