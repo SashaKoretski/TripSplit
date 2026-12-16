@@ -146,6 +146,7 @@ public class TripsController : ApiControllerBase
         var trip = await _trips.GetByIdAsync(tripId);
         EnsureParticipant(trip);
 
+        await _users.GetByIdAsync(CurrentUserId);
         var expense = await _expenses.AddAsync(
             tripId, request.PayerId, request.Name, request.Type,
             request.Value, request.Discount, request.ConsumerIds, request.ReceiptId);

@@ -8,9 +8,9 @@ namespace TripSplit.BusinessLogic.Services;
 public class TripService : ITripService
 {
     private readonly ITripRepository _trips;
-    private readonly IUserRepository _users;
+    private readonly IUserLookup _users;
 
-    public TripService(ITripRepository trips, IUserRepository users)
+    public TripService(ITripRepository trips, IUserLookup users)
     {
         _trips = trips ?? throw new ArgumentNullException(nameof(trips));
         _users = users ?? throw new ArgumentNullException(nameof(users));

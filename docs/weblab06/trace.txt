@@ -1,0 +1,25 @@
+503 c63d028a692c7f69935059d6a0dbb720 0.329 s
+201 13e7b503144031488c166837fc3ccb72 expense {'59c79db6-ebf1-4eaf-bc80-68741a48b24e'}
+replay/conflict, settlement and receipts OK
+trips trips GET /trips/{id:guid} {}
+gateway webui GET {}
+gateway webui GET {}
+gateway webui POST {}
+gateway webui POST api/v1/trips/{tripId:guid}/expenses {}
+users users GET /users/{id:guid} {}
+expenses expenses POST /expenses/ {}
+gateway mirror GET {}
+gateway mirror GET {}
+gateway mirror POST {}
+gateway mirror POST api/v1/trips/{tripId:guid}/expenses {}
+trips trips GET /trips/{id:guid} {}
+trips trips GET /trips/{id:guid} {}
+users users GET /users/{id:guid} {}
+expenses expenses GET {}
+expenses expenses POST /expenses/ {}
+gateway webui GET {}
+gateway webui GET {'code': 'STATUS_CODE_ERROR'}
+gateway webui GET {'code': 'STATUS_CODE_ERROR'}
+gateway webui GET {'code': 'STATUS_CODE_ERROR'}
+gateway webui POST api/v1/trips/{tripId:guid}/expenses {'code': 'STATUS_CODE_ERROR'}
+trips trips GET /trips/{id:guid} {}

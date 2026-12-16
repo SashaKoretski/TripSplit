@@ -85,7 +85,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-    image: tripsplit5-pgadmin
+    image: tripsplit6-pgadmin
     logging:
       driver: local
       options:
@@ -100,7 +100,7 @@ services:
         condition: service_healthy
       pgadmin:
         condition: service_healthy
-    image: tripsplit5-nginx
+    image: tripsplit6-nginx
     logging:
       driver: local
       options:
@@ -145,7 +145,7 @@ services:
         max-size: 5m
         max-file: '2'
   webui:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -170,6 +170,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: &id002
       test:
       - CMD
@@ -190,7 +192,7 @@ services:
         max-size: 5m
         max-file: '2'
   webui1:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -215,6 +217,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: *id002
     ports:
     - 127.0.0.1:9102:9090
@@ -224,7 +228,7 @@ services:
         max-size: 5m
         max-file: '2'
   webui2:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -249,6 +253,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: *id002
     ports:
     - 127.0.0.1:9103:9090
@@ -258,7 +264,7 @@ services:
         max-size: 5m
         max-file: '2'
   mirror:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -283,6 +289,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: *id002
     ports:
     - 127.0.0.1:9104:9090
@@ -292,7 +300,7 @@ services:
         max-size: 5m
         max-file: '2'
   mirror1:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -317,6 +325,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: *id002
     ports:
     - 127.0.0.1:9105:9090
@@ -326,7 +336,7 @@ services:
         max-size: 5m
         max-file: '2'
   mirror2:
-    image: tripsplit-web:5
+    image: tripsplit-web:6
     volumes:
     - keys:/keys
     depends_on:
@@ -351,6 +361,8 @@ services:
       DOTNET_PROCESSOR_COUNT: '2'
       Logging__LogLevel__Default: Warning
       RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: gateway
+      INTERNAL_KEY: ${LAB_PASSWORD}
     healthcheck: *id002
     ports:
     - 127.0.0.1:9106:9090
@@ -432,10 +444,385 @@ services:
       options:
         max-size: 5m
         max-file: '2'
+  users:
+    image: tripsplit-web:6
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: users
+      READ_ONLY: 'False'
+      ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB:-tripsplit_db};Username=users_rw;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=users
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: users
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+  users1:
+    image: tripsplit-web:6
+    depends_on:
+      replica1:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: users1
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica1;Database=${POSTGRES_DB:-tripsplit_db};Username=users_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=users
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: users
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  users2:
+    image: tripsplit-web:6
+    depends_on:
+      replica2:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: users2
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica2;Database=${POSTGRES_DB:-tripsplit_db};Username=users_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=users
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: users
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  trips:
+    image: tripsplit-web:6
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: trips
+      READ_ONLY: 'False'
+      ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB:-tripsplit_db};Username=trips_rw;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=trips
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: trips
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+  trips1:
+    image: tripsplit-web:6
+    depends_on:
+      replica1:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: trips1
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica1;Database=${POSTGRES_DB:-tripsplit_db};Username=trips_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=trips
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: trips
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  trips2:
+    image: tripsplit-web:6
+    depends_on:
+      replica2:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: trips2
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica2;Database=${POSTGRES_DB:-tripsplit_db};Username=trips_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=trips
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: trips
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  expenses:
+    image: tripsplit-web:6
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: expenses
+      READ_ONLY: 'False'
+      ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB:-tripsplit_db};Username=expenses_rw;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=expenses
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: expenses
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+  expenses1:
+    image: tripsplit-web:6
+    depends_on:
+      replica1:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: expenses1
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica1;Database=${POSTGRES_DB:-tripsplit_db};Username=expenses_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=expenses
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: expenses
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  expenses2:
+    image: tripsplit-web:6
+    depends_on:
+      replica2:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ObjectStorage__ServiceUrl: http://minio:9000
+      ObjectStorage__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+      ObjectStorage__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ObjectStorage__Bucket: ${MINIO_BUCKET:-tripsplit-receipts}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-local-signing-key-not-for-production-use-1234567890}
+      Jwt__Issuer: tripsplit-api
+      Jwt__Audience: tripsplit-api
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      INSTANCE: expenses2
+      READ_ONLY: 'True'
+      ConnectionStrings__Postgres: Host=replica2;Database=${POSTGRES_DB:-tripsplit_db};Username=expenses_ro;Password=${LAB_PASSWORD:?run scripts/start.ps1 first};Maximum Pool Size=30;Search
+        Path=expenses
+      DOTNET_PROCESSOR_COUNT: '2'
+      Logging__LogLevel__Default: Warning
+      RELOAD_TRIP: ${RELOAD_TRIP:-0}
+      SERVICE: expenses
+      INTERNAL_KEY: ${LAB_PASSWORD}
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:9090/health
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '2'
+    profiles:
+    - full
+  tempo:
+    image: grafana/tempo:2.7.2
+    command:
+    - -config.file=/etc/tempo.yaml
+    volumes:
+    - ./infra/tempo.yaml:/etc/tempo.yaml:ro
 volumes:
   minio-data: null
   postgres-data: null
   replica1: null
   replica2: null
   keys: null
-name: tripsplit5
+name: tripsplit6

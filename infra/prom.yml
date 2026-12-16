@@ -9,3 +9,12 @@ scrape_configs:
     - mirror:9090
     - mirror1:9090
     - mirror2:9090
+    - users:9090
+    - users1:9090
+    - users2:9090
+    - trips:9090
+    - trips1:9090
+    - trips2:9090
+    - expenses:9090
+    - expenses1:9090
+    - expenses2:9090

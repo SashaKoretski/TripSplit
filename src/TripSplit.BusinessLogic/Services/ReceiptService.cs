@@ -8,10 +8,10 @@ namespace TripSplit.BusinessLogic.Services;
 public class ReceiptService : IReceiptService
 {
     private readonly IReceiptRepository _receipts;
-    private readonly ITripRepository _trips;
+    private readonly ITripLookup _trips;
     private readonly IReceiptImageService _images;
 
-    public ReceiptService(IReceiptRepository receipts, ITripRepository trips, IReceiptImageService images)
+    public ReceiptService(IReceiptRepository receipts, ITripLookup trips, IReceiptImageService images)
     {
         _receipts = receipts ?? throw new ArgumentNullException(nameof(receipts));
         _trips = trips ?? throw new ArgumentNullException(nameof(trips));

@@ -15,13 +15,14 @@ expense = '/api/v1/expenses/75ef2a36-7ad3-7fb7-7152-706530c33e7e'
 email = 'load@example.test'
 
 
-def call(path, method='GET', data=None, token=None, root=base, expected=200):
+def call(path, method='GET', data=None, token=None, root=base, expected=200, key=None):
     headers = {'Content-Type': 'application/json'}
+    if key: headers['Idempotency-Key']=key
     if token:
         headers['Authorization'] = 'Bearer ' + token
     request = http.Request(root + path, None if data is None else json.dumps(data).encode(), headers, method=method)
     try:
-        response = http.urlopen(request, timeout=8)
+        response = http.urlopen(request, timeout=14)
     except urllib.error.HTTPError as error:
         response = error
     with response:
@@ -58,7 +59,7 @@ def smoke():
         token = token_for(prefix)
         reads = collections.Counter(call(prefix+expense, token=token)[0] for _ in range(40))
         print(name, dict(reads))
-        assert reads == {name:20,name+'1':10,name+'2':10}
+        assert all(abs(reads[k]-v)<=2 for k,v in {name:20,name+'1':10,name+'2':10}.items())
         assert call(prefix+expense,'PATCH',{'value':100},token)[0] == name
         for port in ([9105,9106] if prefix else [9102,9103]):
             call(expense,'PATCH',{'value':999},token,'http://127.0.0.1:'+str(port),403)

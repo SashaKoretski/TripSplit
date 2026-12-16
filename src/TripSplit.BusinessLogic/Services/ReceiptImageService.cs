@@ -15,12 +15,12 @@ public class ReceiptImageService : IReceiptImageService
 
     private readonly IReceiptImageRepository _images;
     private readonly IReceiptRepository _receipts;
-    private readonly ITripRepository _trips;
+    private readonly ITripLookup _trips;
     private readonly IFileStorageService _storage;
     private readonly ReceiptImageOptions _options;
 
     public ReceiptImageService(
-        IReceiptImageRepository images, IReceiptRepository receipts, ITripRepository trips,
+        IReceiptImageRepository images, IReceiptRepository receipts, ITripLookup trips,
         IFileStorageService storage, ReceiptImageOptions options)
     {
         _images = images ?? throw new ArgumentNullException(nameof(images));

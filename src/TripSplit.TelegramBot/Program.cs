@@ -66,7 +66,9 @@ services.AddSingleton<IDbConnectionFactory>(_ =>
         ?? throw new InvalidOperationException("ConnectionStrings:Postgres is missing")));
 
 services.AddSingleton<IUserRepository, UserRepository>();
+services.AddSingleton<IUserLookup>(sp => sp.GetRequiredService<IUserRepository>());
 services.AddSingleton<ITripRepository, TripRepository>();
+services.AddSingleton<ITripLookup>(sp => sp.GetRequiredService<ITripRepository>());
 services.AddSingleton<IExpenseRepository, ExpenseRepository>();
 services.AddSingleton<IReceiptRepository, ReceiptRepository>();
 services.AddSingleton<IReceiptImageRepository, ReceiptImageRepository>();

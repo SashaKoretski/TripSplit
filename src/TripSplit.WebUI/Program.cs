@@ -1,3 +1,6 @@
+using TripSplit.WebUI.Services;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Microsoft.AspNetCore.DataProtection;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -47,7 +50,9 @@ builder.Services.AddSingleton<IDbConnectionFactory>(_ =>
         ?? throw new InvalidOperationException("ConnectionStrings:Postgres is missing")));
 
 builder.Services.AddSingleton<IUserRepository, UserRepository>();
+builder.Services.AddSingleton<IUserLookup>(sp => sp.GetRequiredService<IUserRepository>());
 builder.Services.AddSingleton<ITripRepository, TripRepository>();
+builder.Services.AddSingleton<ITripLookup>(sp => sp.GetRequiredService<ITripRepository>());
 builder.Services.AddSingleton<IExpenseRepository, ExpenseRepository>();
 builder.Services.AddSingleton<IReceiptRepository, ReceiptRepository>();
 builder.Services.AddSingleton<IReceiptImageRepository, ReceiptImageRepository>();
@@ -98,7 +103,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 if (builder.Configuration["INSTANCE"] != null)
 {
-    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo("/keys")).SetApplicationName("TripSplit");
+    if (builder.Configuration["SERVICE"] == "gateway") builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo("/keys")).SetApplicationName("TripSplit");
     builder.Services.AddSingleton<Microsoft.Extensions.Caching.Distributed.IDistributedCache, SharedSessions>();
     builder.Services.AddSingleton<Telemetry>();
     builder.Services.AddHostedService(sp => sp.GetRequiredService<Telemetry>());
@@ -122,6 +127,29 @@ builder.Services.AddControllersWithViews(o =>
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(
         new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
 
+var role = builder.Configuration["SERVICE"] ?? "local";
+if (role != "local")
+{
+    builder.Services.AddHttpClient("cluster", c =>
+    {
+        c.BaseAddress = new Uri("http://edge:8081/");
+        c.Timeout = Timeout.InfiniteTimeSpan;
+        c.DefaultRequestHeaders.Add("X-Internal-Key", builder.Configuration["INTERNAL_KEY"]);
+    });
+    builder.Services.AddSingleton<Remote>();
+    builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService(role,
+        serviceInstanceId: builder.Configuration["INSTANCE"])).WithTracing(t => t
+        .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(1.0)))
+        .AddAspNetCoreInstrumentation(o => o.Filter = c =>
+            c.Request.Path.Value is not ("/health" or "/ready" or "/metrics"))
+        .AddHttpClientInstrumentation(o => o.FilterHttpRequestMessage = m => m.RequestUri?.Host == "edge")
+        .AddOtlpExporter(o =>
+        {
+            o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+            o.Endpoint = new Uri("http://tempo:4318/v1/traces");
+        }));
+    Cluster.Register(builder.Services, role);
+}
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -132,6 +160,17 @@ if (app.Configuration["INSTANCE"] != null)
 {
     var stats = app.Services.GetRequiredService<Telemetry>();
     app.Use(stats.Invoke);
+}
+if (role != "local")
+{
+    app.Use(Cluster.Errors);
+    if (role != "gateway")
+    {
+        Cluster.Map(app, role);
+        app.MapOpsEndpoints();
+        app.Run();
+        return;
+    }
 }
 app.UseStaticFiles();
 app.UseRouting();

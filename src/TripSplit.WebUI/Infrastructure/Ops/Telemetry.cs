@@ -6,6 +6,7 @@ namespace TripSplit.WebUI.Infrastructure.Ops;
 
 public sealed class Telemetry(IConfiguration config) : BackgroundService
 {
+    readonly string service = config["SERVICE"]!;
     readonly string instance = config["INSTANCE"]!;
     readonly bool reader = config.GetValue<bool>("READ_ONLY");
     readonly Channel<string[]> queue = Channel.CreateBounded<string[]>(4096);
@@ -15,6 +16,8 @@ public sealed class Telemetry(IConfiguration config) : BackgroundService
     {
         var req = ctx.Request;
         var res = ctx.Response;
+        res.Headers["X-Correlation-ID"] = Activity.Current?.TraceId.ToString();
+        Activity.Current?.SetTag("tripsplit.instance", instance);
         res.Headers["X-Instance"] = instance;
         if (req.Path == "/metrics")
         {
@@ -44,7 +47,7 @@ public sealed class Telemetry(IConfiguration config) : BackgroundService
             Interlocked.Increment(ref count);
             Interlocked.Add(ref elapsed, us);
             if (res.StatusCode >= 400) Interlocked.Increment(ref errors);
-            var line = JsonSerializer.Serialize(new { instance, method = req.Method,
+            var line = JsonSerializer.Serialize(new { instance, service, attempt = req.Headers["X-Attempt"].ToString(), method = req.Method,
                 path = req.Path.Value, status = res.StatusCode, us, trace = Activity.Current?.TraceId.ToString() });
             if (!queue.Writer.TryWrite([DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "000000", line]))
                 Interlocked.Increment(ref lost);
@@ -61,7 +64,7 @@ public sealed class Telemetry(IConfiguration config) : BackgroundService
             while (values.Count < 500 && queue.Reader.TryRead(out var item)) values.Add(item);
             try
             {
-                var data = new { streams = new[] { new { stream = new { instance, app = "tripsplit" }, values } } };
+                var data = new { streams = new[] { new { stream = new { instance, service, app = "tripsplit" }, values } } };
                 using var response = await client.PostAsJsonAsync("http://loki:3100/loki/api/v1/push", data, token);
                 response.EnsureSuccessStatusCode();
             }

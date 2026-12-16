@@ -60,7 +60,9 @@ public sealed class ExpenseRepository : IExpenseRepository
     {
         ArgumentNullException.ThrowIfNull(expense);
         await using var conn = await _factory.OpenAsync();
-        await using var tx = await conn.BeginTransactionAsync();
+        // Idempotent creation already runs inside the ambient PostgreSQL transaction.
+        await using var tx = System.Transactions.Transaction.Current == null
+            ? await conn.BeginTransactionAsync() : null;
         try
         {
             await ExecuteInTxAsync(conn, tx,
@@ -75,16 +77,16 @@ public sealed class ExpenseRepository : IExpenseRepository
                 ("value", expense.Value),
                 ("disc", expense.Discount));
             await ReplaceConsumersAsync(conn, tx, expense.Id, expense.ConsumerIds);
-            await tx.CommitAsync();
+            if (tx != null) await tx.CommitAsync();
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
         {
-            await tx.RollbackAsync();
+            if (tx != null) await tx.RollbackAsync();
             throw new DuplicateKeyException("Expense already exists", e);
         }
         catch (PostgresException e)
         {
-            await tx.RollbackAsync();
+            if (tx != null) await tx.RollbackAsync();
             throw new RepositoryException("Failed to insert expense: " + e.MessageText, e);
         }
     }
@@ -165,7 +167,7 @@ public sealed class ExpenseRepository : IExpenseRepository
         return result;
     }
 
-    private static async Task ReplaceConsumersAsync(DbConnection conn, DbTransaction tx, Guid expenseId, IReadOnlyList<Guid> userIds)
+    private static async Task ReplaceConsumersAsync(DbConnection conn, DbTransaction? tx, Guid expenseId, IReadOnlyList<Guid> userIds)
     {
         await ExecuteInTxAsync(conn, tx,
             "DELETE FROM expense_consumers WHERE expense_id = @id", ("id", expenseId));
@@ -183,7 +185,7 @@ public sealed class ExpenseRepository : IExpenseRepository
         return await cmd.ExecuteNonQueryAsync();
     }
 
-    private static async Task<int> ExecuteInTxAsync(DbConnection conn, DbTransaction tx, string sql, params (string Name, object Value)[] parameters)
+    private static async Task<int> ExecuteInTxAsync(DbConnection conn, DbTransaction? tx, string sql, params (string Name, object Value)[] parameters)
     {
         await using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;

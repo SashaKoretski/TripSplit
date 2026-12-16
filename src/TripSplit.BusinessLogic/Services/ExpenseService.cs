@@ -8,12 +8,12 @@ namespace TripSplit.BusinessLogic.Services;
 public class ExpenseService : IExpenseService
 {
     private readonly IExpenseRepository _expenses;
-    private readonly ITripRepository _trips;
+    private readonly ITripLookup _trips;
     private readonly IReceiptRepository _receipts;
 
     public ExpenseService(
         IExpenseRepository expenses,
-        ITripRepository trips,
+        ITripLookup trips,
         IReceiptRepository receipts)
     {
         _expenses = expenses ?? throw new ArgumentNullException(nameof(expenses));

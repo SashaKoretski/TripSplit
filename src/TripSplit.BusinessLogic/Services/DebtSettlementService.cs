@@ -7,12 +7,12 @@ namespace TripSplit.BusinessLogic.Services;
 
 public class DebtSettlementService : IDebtSettlementService
 {
-    private readonly ITripRepository _trips;
+    private readonly ITripLookup _trips;
     private readonly IExpenseRepository _expenses;
     private readonly IDebtMinimizationStrategy _strategy;
 
     public DebtSettlementService(
-        ITripRepository trips,
+        ITripLookup trips,
         IExpenseRepository expenses,
         IDebtMinimizationStrategy strategy)
     {

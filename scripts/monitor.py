@@ -24,5 +24,5 @@ if __name__=='__main__':
     up = {s['metric']['instance'].split(':')[0] for s in series if s['value'][1]=='1'}
     logged = set(api(proxy+'loki/loki/api/v1/label/instance/values')['data'])
     print('up',sorted(up),'logs',sorted(logged))
-    expected = {n+i for n in ('webui','mirror') for i in ('','1','2')}
+    expected = {n+i for n in ('webui','mirror','users','trips','expenses') for i in ('','1','2')}
     assert expected <= up and up <= logged

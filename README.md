@@ -1,3 +1,5 @@
+[WebLab 6. Сервисы, запуск и защита](docs/weblab06/README.md) | [Контракты](docs/weblab06/contracts.md) | [Отказ](docs/weblab06/failure.md). Для шестой используйте команды из этого раздела. Материалы пятой ниже относятся к lab5_web.
+
 [WebLab 5. Запуск и защита](docs/weblab05/README.md) | [Замеры](docs/weblab05/load-test-report.md). Команды WebLab 4 ниже относятся к предыдущей ветке.
 
 # TripSplit
