@@ -6,3 +6,6 @@ src/**/logs/
 src/publish/
 logs/
 artifacts/
+
+.env
+load-tests/

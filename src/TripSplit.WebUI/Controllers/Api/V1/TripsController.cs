@@ -120,7 +120,10 @@ public class TripsController : ApiControllerBase
         var trip = await _trips.GetByIdAsync(tripId);
         EnsureParticipant(trip);
 
-        var stats = await _settlement.CalculateSettlementAsync(tripId);
+        // Для контрольного замера можно вернуть повторное чтение поездки.
+        var stats = Environment.GetEnvironmentVariable("RELOAD_TRIP") == "1"
+            ? await _settlement.CalculateSettlementAsync(tripId)
+            : await _settlement.CalculateForTripAsync(trip);
         return Ok(SettlementDto.FromDomain(stats));
     }
 

@@ -26,7 +26,7 @@ public class SettlementController : TripAwareController
         var (trip, redirect) = await ResolveCurrentTripAsync();
         if (redirect is not null) return redirect;
 
-        var stats = await _settlement.CalculateSettlementAsync(trip!.Id);
+        var stats = await _settlement.CalculateForTripAsync(trip!);
 
         var names = new Dictionary<Guid, string>();
         foreach (var id in trip.ParticipantIds)
