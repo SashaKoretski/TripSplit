@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -95,6 +96,13 @@ builder.Services.AddAuthorization();
 // Web-сессия
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
+if (builder.Configuration["INSTANCE"] != null)
+{
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo("/keys")).SetApplicationName("TripSplit");
+    builder.Services.AddSingleton<Microsoft.Extensions.Caching.Distributed.IDistributedCache, SharedSessions>();
+    builder.Services.AddSingleton<Telemetry>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Telemetry>());
+}
 builder.Services.AddSession(o =>
 {
     o.Cookie.Name = "TripSplit.Session";
@@ -119,6 +127,12 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
 
+app.UsePathBase("/mirror");
+if (app.Configuration["INSTANCE"] != null)
+{
+    var stats = app.Services.GetRequiredService<Telemetry>();
+    app.Use(stats.Invoke);
+}
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -128,10 +142,14 @@ app.UseSession();
 // Swagger UI раздает тот же YAML, что лежит в src/openapi/openapi.yaml (источник истины,
 // WebLab#2) - без codegen, чтобы не завести вторую, расходящуюся спецификацию.
 var openApiSpecPath = Path.Combine(builder.Environment.ContentRootPath, "..", "openapi", "openapi.yaml");
-app.MapGet("/api-docs/openapi.yaml", () => Results.File(openApiSpecPath, "application/yaml"));
+app.MapGet("/api-docs/openapi.yaml", (HttpRequest request) =>
+{
+    var spec = File.ReadAllText(openApiSpecPath);
+    return Results.Text(spec.Replace("url: /api/v1", $"url: {request.PathBase}/api/v1"), "application/yaml");
+});
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/api-docs/openapi.yaml", "TripSplit API v1");
+    c.SwaggerEndpoint("../api-docs/openapi.yaml", "TripSplit API v1");
     c.RoutePrefix = "swagger";
 });
 

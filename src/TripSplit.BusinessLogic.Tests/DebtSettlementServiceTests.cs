@@ -38,6 +38,16 @@ public class DebtSettlementServiceTests
     }
 
     [TestMethod]
+    public async Task CheckedTrip_DoesNotReloadParticipants()
+    {
+        var trip = MakeTrip();
+        _expenses.Setup(x => x.GetByTripAsync(trip.Id)).ReturnsAsync(Array.Empty<Expense>());
+        var stats = await _sut.CalculateForTripAsync(trip);
+        Assert.AreEqual(0m, stats.TotalSpent);
+        _trips.Verify(x => x.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestMethod]
     public async Task Calculate_EmptyTripId_Throws()
     {
         await Assert.ThrowsExceptionAsync<ArgumentException>(

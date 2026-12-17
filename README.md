@@ -1,3 +1,5 @@
+[WebLab 5. Запуск и защита](docs/weblab05/README.md) | [Замеры](docs/weblab05/load-test-report.md). Команды WebLab 4 ниже относятся к предыдущей ветке.
+
 # TripSplit
 
 ## Цель и решаемая проблема

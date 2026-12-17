@@ -27,9 +27,15 @@ public class DebtSettlementService : IDebtSettlementService
         if (tripId == Guid.Empty)
             throw new ArgumentException("Trip id cannot be empty", nameof(tripId));
 
-        _ = await _trips.GetByIdAsync(tripId)
+        var trip = await _trips.GetByIdAsync(tripId)
             ?? throw new TripNotFoundException(tripId);
 
+        return await CalculateForTripAsync(trip);
+    }
+
+    public async Task<TripStatistics> CalculateForTripAsync(Trip trip)
+    {
+        var tripId = trip.Id;
         var expenses = await _expenses.GetByTripAsync(tripId);
 
         if (expenses.Count == 0)
