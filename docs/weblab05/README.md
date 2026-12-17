@@ -60,12 +60,10 @@ flowchart LR
 
 ## Серверный кеш HAProxy
 
-В infra/edge.cfg секция cache assets выделяет до 16 МиБ оперативной памяти, до 2 МиБ на объект, срок до 3600 с. http-request cache-use ищет ответ до маршрутизации. http-response cache-store сохраняет успешные ответы GET для site.css и img/logo_ts.png на обоих входах. Проверяются MIME-тип и отсутствие Set-Cookie. Запросы с Authorization, Range, no-store или no-cache обходят кеш прокси. После перезапуска edge кеш пуст. При изменении файлов используйте версию в URL.
+В infra/edge.cfg кеш assets хранит статику в памяти до часа, лимит 16 МиБ, до 2 МиБ на файл. При повторном GET проверьте Age в ответе и <CACHE> в журнале HAProxy.
 
 ~~~powershell
 $url = "http://localhost:8080/site.css?demo=$([guid]::NewGuid())"
-1..2 | ForEach-Object { curl.exe -sD - -o NUL $url | Select-String 'X-Cache|Age:|X-Instance' }
-curl.exe -sD - -o NUL http://localhost:8080/ready
+1..2 | ForEach-Object { curl.exe -sD - -o NUL $url | Select-String '^Age:' }
+docker compose logs edge --tail 10 | Select-String 'demo='
 ~~~
-
-curl не использует браузерный кеш. Для нового URL первый ответ имеет X-Cache MISS и X-Instance. При повторе HAProxy возвращает HIT и Age без обращения к приложению. Заголовок HIT основан на res.cache_hit. Для API, служебных и персональных страниц ожидается BYPASS и Cache-Control no-store. Проверка python scripts/verify.py дополнительно сравнивает содержимое файлов при MISS и HIT на обоих входах.
