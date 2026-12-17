@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request as http
+import uuid
 
 base = 'http://127.0.0.1:8080'
 expense = '/api/v1/expenses/75ef2a36-7ad3-7fb7-7152-706530c33e7e'
@@ -47,18 +48,34 @@ def session(prefix):
     nodes = set()
     for _ in range(12):
         with client.open(url+'/Trips') as res:
-            assert res.url.startswith(url+'/Trips') and b'Benchmark' in res.read()
+            html = res.read().decode()
+            assert res.url.startswith(url+'/Trips') and 'Benchmark' in html
+            assert 'action="'+prefix+'/Trips/Create"' in html
+            assert 'action="'+prefix+'/api/v1/trips"' not in html
             nodes.add(res.headers['X-Instance'])
     assert len(nodes)==3, nodes
     print(prefix or '/', 'MVC session', sorted(nodes))
 
 
+def proxy_cache(prefix):
+    for asset in ['/site.css', '/img/logo_ts.png']:
+        path = prefix + asset + '?probe=' + uuid.uuid4().hex
+        node, original, first = call(path)
+        cached_node, cached, second = call(path)
+        assert first['X-Cache'] == 'MISS' and node
+        assert second['X-Cache'] == 'HIT' and not cached_node
+        assert cached == original and int(second['Age']) >= 0
+        print(prefix + asset, 'MISS -> HIT', len(cached), 'bytes')
+
+
 def smoke():
     for prefix, name in [('', 'webui'),('/mirror','mirror')]:
+        proxy_cache(prefix)
         token = token_for(prefix)
         reads = collections.Counter(call(prefix+expense, token=token)[0] for _ in range(40))
         print(name, dict(reads))
         assert reads == {name:20,name+'1':10,name+'2':10}
+        assert call(prefix+expense,token=token)[2]['X-Cache'] == 'BYPASS'
         assert call(prefix+expense,'PATCH',{'value':100},token)[0] == name
         for port in ([9105,9106] if prefix else [9102,9103]):
             call(expense,'PATCH',{'value':999},token,'http://127.0.0.1:'+str(port),403)
@@ -66,6 +83,8 @@ def smoke():
         for path in ['/health','/ready','/status','/site.css','/img/logo_ts.png','/Account/Login']:
             headers=call(prefix+path)[2]
             assert headers['Server']=='TripSplit'
+            if not path.endswith(('.png','.css')):
+                assert headers['X-Cache'] == 'BYPASS'
             assert ('public' in headers['Cache-Control']) == path.endswith(('.png','.css'))
         session(prefix)
     for path in ['/management','/admin/']:

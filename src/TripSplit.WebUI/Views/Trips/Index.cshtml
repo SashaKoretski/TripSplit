@@ -45,7 +45,8 @@
 <div class="row">
     <div class="card">
         <h2>Создать поездку</h2>
-        <form asp-action="Create" method="post">
+        @* Явный путь исключает одноименное действие JWT API и учитывает PathBase. *@
+        <form action="~/Trips/Create" method="post">
             @Html.AntiForgeryToken()
             <label>
                 <span>Название</span>
