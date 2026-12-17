@@ -48,7 +48,10 @@ def session(prefix):
     nodes = set()
     for _ in range(12):
         with client.open(url+'/Trips') as res:
-            assert res.url.startswith(url+'/Trips') and b'Benchmark' in res.read()
+            html = res.read().decode()
+            assert res.url.startswith(url+'/Trips') and 'Benchmark' in html
+            assert 'action="'+prefix+'/Trips/Create"' in html
+            assert 'action="'+prefix+'/api/v1/trips"' not in html
             nodes.add(res.headers['X-Instance'])
     assert len(nodes)==3, nodes
     print(prefix or '/', 'MVC session', sorted(nodes))
@@ -67,6 +70,10 @@ def smoke():
         for path in ['/health','/ready','/status','/site.css','/img/logo_ts.png','/Account/Login']:
             headers=call(prefix+path)[2]
             assert headers['Server']=='TripSplit'
+            if path.endswith(('.png','.css')):
+                assert 'Age' in call(prefix+path)[2]
+            else:
+                assert 'Age' not in headers
             assert ('public' in headers['Cache-Control']) == path.endswith(('.png','.css'))
         session(prefix)
     for path in ['/management','/admin/']:

@@ -57,3 +57,13 @@ flowchart LR
 **Как работает MVC?** UsePathBase обрабатывает /mirror. Общий том ключей Data Protection и файлов сессий нужен всем процессам на этом Docker-хосте. Первый webui стартует раньше остальных. Ключи на диске не шифруются, том предназначен для локальной лабораторной. Файлы просроченных сессий удаляются при обращении. Это не распределенное хранилище для нескольких хостов.
 
 **Что кешируется?** Только успешные ответы site.css и logo_ts.png без Set-Cookie на час. Остальное получает no-store. gzip согласуется по Accept-Encoding. Метрики читаются Prometheus внутри сети раз в 5 с. Логи отправляются батчами через ограниченную очередь без Docker socket. Потери при недоступности Loki видны в ts_lost_logs_total.
+
+## Серверный кеш HAProxy
+
+В infra/edge.cfg кеш assets хранит статику в памяти до часа, лимит 16 МиБ, до 2 МиБ на файл. При повторном GET проверьте Age в ответе и <CACHE> в журнале HAProxy.
+
+~~~powershell
+$url = "http://localhost:8080/site.css?demo=$([guid]::NewGuid())"
+1..2 | ForEach-Object { curl.exe -sD - -o NUL $url | Select-String '^Age:' }
+docker compose logs edge --tail 10 | Select-String 'demo='
+~~~
